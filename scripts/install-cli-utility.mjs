@@ -1,5 +1,5 @@
 import { createWriteStream } from "node:fs";
-import { mkdir, mkdtemp, rename, rm, chmod } from "node:fs/promises";
+import { chmod, copyFile, mkdir, mkdtemp, rename, rm } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
 import { pipeline } from "node:stream/promises";
 import { spawn } from "node:child_process";
@@ -29,7 +29,7 @@ try {
   const archivePath = join(tempDir, basename(asset.name));
   await download(asset.browser_download_url || asset.download_url, archivePath);
   await run("tar", ["-xzf", archivePath, "-C", tempDir]);
-  await rename(join(tempDir, "cli-utility"), binaryPath);
+  await moveFile(join(tempDir, "cli-utility"), binaryPath);
   await chmod(binaryPath, 0o755);
 } finally {
   await rm(tempDir, { recursive: true, force: true });
@@ -59,6 +59,16 @@ async function download(url, destination) {
   }
   await mkdir(dirname(destination), { recursive: true });
   await pipeline(response.body, createWriteStream(destination));
+}
+
+async function moveFile(source, destination) {
+  try {
+    await rename(source, destination);
+  } catch (error) {
+    if (error?.code !== "EXDEV") throw error;
+    await copyFile(source, destination);
+    await rm(source, { force: true });
+  }
 }
 
 function run(command, args) {
