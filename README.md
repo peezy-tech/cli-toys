@@ -4,7 +4,7 @@
 automation against a native upstream CLI.
 
 The generated file in `src/generated/cli-utility-bindings.ts` comes from the
-latest released `cli-utility` binary:
+latest GitHub release of the `cli-utility` binary:
 
 ```bash
 npm run generate:bindings

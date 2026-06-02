@@ -6,6 +6,9 @@ import { spawn } from "node:child_process";
 const check = process.argv.includes("--check");
 const repoRoot = resolve(new URL("..", import.meta.url).pathname);
 const outputPath = join(repoRoot, "src", "generated", "cli-utility-bindings.ts");
+if (check && !process.env.CLI_UTILITY_BIN && !process.env.CLI_UTILITY_VERSION) {
+  process.env.CLI_UTILITY_VERSION = await generatedVersion();
+}
 const binaryPath = await resolveCliUtility();
 const generated = await run(binaryPath, ["dump-bindings"]);
 
@@ -45,6 +48,15 @@ async function exists(path) {
   } catch {
     return false;
   }
+}
+
+async function generatedVersion() {
+  const existing = await readFile(outputPath, "utf8");
+  const match = existing.match(/CLI_UTILITY_VERSION\s*=\s*"([^"]+)"/);
+  if (!match?.[1]) {
+    throw new Error(`Could not determine generated cli-utility version from ${outputPath}`);
+  }
+  return match[1];
 }
 
 function run(command, args, options = {}) {
